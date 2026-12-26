@@ -4,6 +4,10 @@ A fast, compact, mobile-friendly CGI pastebin written in **C++23** and compiled 
 
 It is an exact C++ port of `../pastebin`, designed for sharing quick messages, links, screenshots, and files across devices on a **Tailscale** tailnet. No authentication is required because access is restricted to the tailnet.
 
+## Screenshot
+
+![pincast web UI](docs/screenshot.png)
+
 ## Features
 
 - **Ultra-compact, mobile-first UI** with manual dark/light mode toggle (`prefers-color-scheme` default), adjustable font size (`A-`/`A+`, `12px–24px`, persisted in `localStorage`), and zero external CDN/font dependencies.
