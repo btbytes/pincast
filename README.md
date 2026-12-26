@@ -79,6 +79,18 @@ To build without optimizations for fastest iteration:
 make OPT=-O0 build
 ```
 
+### Nix
+
+This repo includes a `flake.nix` (and `flake.lock`) targeting `x86_64-linux`. It fetches `ftlc` 0.4.22, builds `pastebin.cgi`, runs `make test` in `checkPhase`, and wraps `bloop` with its runtime tools (`coreutils`, `curl`, `hostname`, `python3`).
+
+```sh
+nix build              # builds result/bin/pastebin.cgi and result/bin/bloop
+nix build .#bloop      # builds only the wrapped bloop CLI
+nix build .#ftlc       # builds only the ftlc compiler
+nix flake check        # builds pincast and runs all tests
+nix develop            # shell with ftlc, make, python3, curl, and unzip
+```
+
 ### Verification
 
 - `make build`: produces executable `build/pastebin.cgi` (`1.9 MB`, static, FTS5 enabled).

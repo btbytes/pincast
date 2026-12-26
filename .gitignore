@@ -1,4 +1,6 @@
 build/
+result
+result-*
 *.o
 *.tmp
 *.db
