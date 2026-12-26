@@ -1,0 +1,172 @@
+#!/bin/sh
+# bloop — CLI helper for tailnet pastebin
+#
+# Config: set BLOOP_URL or write it to ~/.config/bloop/url
+# Examples:
+#   cmd | bloop                     # post stdin
+#   bloop "quick message"           # post text or link
+#   bloop file1.png file2.pdf       # upload one or more files
+#   bloop -m "logs" a.log b.log     # upload files with a note
+#   bloop -l 10                     # list latest 10 entries
+#   bloop -s "search query"         # FTS5 search
+#   bloop -g 42                     # fetch raw entry #42
+#   bloop -d 42                     # delete entry #42
+#   bloop -S 42                     # toggle star on entry #42
+
+set -eu
+
+URL="${BLOOP_URL:-}"
+if [ -z "$URL" ] && [ -f "$HOME/.config/bloop/url" ]; then
+    URL="$(head -n 1 "$HOME/.config/bloop/url" | tr -d '\r\n')"
+fi
+if [ -z "$URL" ]; then
+    echo "bloop: set BLOOP_URL or save your pastebin URL in ~/.config/bloop/url" >&2
+    exit 2
+fi
+
+HOST_LABEL="$(hostname -s 2>/dev/null || hostname 2>/dev/null || echo "")"
+NOTE=""
+MODE="post"
+ARG=""
+
+usage() {
+    cat <<'EOF'
+usage:
+  bloop [options] [text-or-files...]
+  cmd | bloop [options]
+
+options:
+  -m NOTE     attach message/note (with files)
+  -H LABEL    override host label (default: hostname -s)
+  -l [N]      list latest N entries (default 15)
+  -s QUERY    search entries via FTS5
+  -g ID       fetch raw entry or first file by ID
+  -S ID       toggle star on entry ID
+  -d ID       delete entry ID
+  -u URL      override BLOOP_URL for this call
+  -h          show this help
+EOF
+}
+
+while getopts "m:H:l:s:g:S:d:u:h" opt; do
+    case "$opt" in
+        m) NOTE="$OPTARG" ;;
+        H) HOST_LABEL="$OPTARG" ;;
+        l) MODE="list"; ARG="$OPTARG" ;;
+        s) MODE="search"; ARG="$OPTARG" ;;
+        g) MODE="get"; ARG="$OPTARG" ;;
+        S) MODE="star"; ARG="$OPTARG" ;;
+        d) MODE="delete"; ARG="$OPTARG" ;;
+        u) URL="$OPTARG" ;;
+        h) usage; exit 0 ;;
+        *) usage >&2; exit 2 ;;
+    esac
+done
+shift $((OPTIND - 1))
+
+case "$MODE" in
+    list)
+        LIM="${ARG:-15}"
+        curl -fsS "${URL}?format=json&limit=${LIM}" | python3 -c '
+import json, sys
+data = json.load(sys.stdin)
+for e in data.get("entries", []):
+    star = "★" if e.get("starred") else " "
+    who = e.get("host_label") or e.get("from_ip") or ""
+    files = ", ".join(f["filename"] for f in e.get("files", []))
+    body = (e.get("text") or "").replace("\n", " ")[:72]
+    summary = f"[{files}] {body}".strip() if files else body
+    print(f"{star} #{e[\"id\"]:<4} {e[\"created_str\"]}  {who:<14} {e[\"kind\"]:<4}  {summary}")
+'
+        ;;
+    search)
+        QENC="$(python3 -c 'import sys,urllib.parse; print(urllib.parse.quote(sys.argv[1]))' "$ARG")"
+        curl -fsS "${URL}?format=json&q=${QENC}&limit=25" | python3 -c '
+import json, sys
+data = json.load(sys.stdin)
+for e in data.get("entries", []):
+    star = "★" if e.get("starred") else " "
+    who = e.get("host_label") or e.get("from_ip") or ""
+    files = ", ".join(f["filename"] for f in e.get("files", []))
+    body = (e.get("text") or "").replace("\n", " ")[:72]
+    summary = f"[{files}] {body}".strip() if files else body
+    print(f"{star} #{e[\"id\"]:<4} {e[\"created_str\"]}  {who:<14} {e[\"kind\"]:<4}  {summary}")
+'
+        ;;
+    get)
+        curl -fsS "${URL}?raw=${ARG}"
+        ;;
+    star)
+        curl -fsS -X POST -d "id=${ARG}" "${URL}?action=star&format=text"
+        ;;
+    delete)
+        curl -fsS -X POST -d "id=${ARG}" "${URL}?action=delete&format=text"
+        ;;
+    post)
+        ALL_FILES=1
+        if [ "$#" -eq 0 ]; then
+            ALL_FILES=0
+        else
+            for a in "$@"; do
+                if [ ! -f "$a" ]; then
+                    ALL_FILES=0
+                    break
+                fi
+            done
+        fi
+
+        if [ "$ALL_FILES" -eq 1 ]; then
+            ID="$(python3 -c '
+import subprocess, sys
+url, host, note, files = sys.argv[1], sys.argv[2], sys.argv[3], sys.argv[4:]
+cmd = ["curl", "-fsS", "-X", "POST", f"{url}?format=text"]
+if host:
+    cmd += ["-F", f"host={host}"]
+if note:
+    cmd += ["-F", f"text={note}"]
+for f in files:
+    cmd += ["-F", f"file=@{f}"]
+r = subprocess.run(cmd, capture_output=True, text=True)
+if r.returncode != 0:
+    sys.stderr.write(r.stderr)
+    sys.exit(r.returncode)
+print(r.stdout.strip())
+' "$URL" "$HOST_LABEL" "$NOTE" "$@")"
+            case "$URL" in
+                *.cgi) echo "${URL}?id=${ID}" ;;
+                */) echo "${URL}id/${ID}" ;;
+                *) echo "${URL}/id/${ID}" ;;
+            esac
+        elif [ "$#" -gt 0 ]; then
+            TEXT="$*"
+            if [ -n "$NOTE" ]; then
+                TEXT="${NOTE}
+${TEXT}"
+            fi
+            ID="$(curl -fsS -X POST \
+                --data-urlencode "text=${TEXT}" \
+                --data-urlencode "host=${HOST_LABEL}" \
+                "${URL}?format=text" | tr -d '\r\n')"
+            case "$URL" in
+                *.cgi) echo "${URL}?id=${ID}" ;;
+                */) echo "${URL}id/${ID}" ;;
+                *) echo "${URL}/id/${ID}" ;;
+            esac
+        else
+            if [ -t 0 ]; then
+                echo "bloop: nothing to post (pass text, files, or pipe stdin)" >&2
+                exit 2
+            fi
+            TEXT="$(cat)"
+            ID="$(curl -fsS -X POST \
+                --data-urlencode "text=${TEXT}" \
+                --data-urlencode "host=${HOST_LABEL}" \
+                "${URL}?format=text" | tr -d '\r\n')"
+            case "$URL" in
+                *.cgi) echo "${URL}?id=${ID}" ;;
+                */) echo "${URL}id/${ID}" ;;
+                *) echo "${URL}/id/${ID}" ;;
+            esac
+        fi
+        ;;
+esac
