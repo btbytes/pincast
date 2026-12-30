@@ -76,7 +76,10 @@ for e in data.get("entries", []):
     files = ", ".join(f["filename"] for f in e.get("files", []))
     body = (e.get("text") or "").replace("\n", " ")[:72]
     summary = f"[{files}] {body}".strip() if files else body
-    print(f"{star} #{e[\"id\"]:<4} {e[\"created_str\"]}  {who:<14} {e[\"kind\"]:<4}  {summary}")
+    eid = e["id"]
+    created = e["created_str"]
+    kind = e["kind"]
+    print(f"{star} #{eid:<4} {created}  {who:<14} {kind:<4}  {summary}")
 '
         ;;
     search)
@@ -90,7 +93,10 @@ for e in data.get("entries", []):
     files = ", ".join(f["filename"] for f in e.get("files", []))
     body = (e.get("text") or "").replace("\n", " ")[:72]
     summary = f"[{files}] {body}".strip() if files else body
-    print(f"{star} #{e[\"id\"]:<4} {e[\"created_str\"]}  {who:<14} {e[\"kind\"]:<4}  {summary}")
+    eid = e["id"]
+    created = e["created_str"]
+    kind = e["kind"]
+    print(f"{star} #{eid:<4} {created}  {who:<14} {kind:<4}  {summary}")
 '
         ;;
     get)

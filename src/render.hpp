@@ -35,4 +35,6 @@ std::string render_file_preview_page(
     bool truncated
 );
 
+std::string render_help_page(std::string_view script_name);
+
 } // namespace pastebin

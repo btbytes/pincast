@@ -485,6 +485,10 @@ std::string render_page(
         out.append("\">X</a>");
     }
     out.append("</form><div class=\"tctl\">");
+    out.append("<a class=\"tbtn\" href=\"");
+    out.append(esc_script);
+    out.append(ends_with_sv(esc_script, "/") ? "help" : "?help=1");
+    out.append("\" title=\"Help &amp; examples\" style=\"text-decoration:none\">?</a>");
     out.append("<button type=\"button\" class=\"tbtn\" id=\"fsm\" title=\"Smaller font\">A-</button>");
     out.append("<button type=\"button\" class=\"tbtn\" id=\"fsp\" title=\"Larger font\">A+</button>");
     out.append("<button type=\"button\" class=\"tbtn\" id=\"thm\" title=\"Toggle dark/light mode\">&#9680;</button>");
@@ -747,6 +751,170 @@ else{rawEl.innerHTML=raw.split('\n').map(hlLine).join('\n')}
 if(tog)tog.onclick=()=>{const sr=rawEl.style.display==='none';rawEl.style.display=sr?'':'none';ren.style.display=sr?'none':'';tog.textContent=sr?'Rendered':'Source'};
 if(cpb)cpb.onclick=()=>{const done=()=>{const o=cpb.textContent;cpb.textContent='OK';setTimeout(()=>cpb.textContent=o,900)};if(navigator.clipboard&&window.isSecureContext)navigator.clipboard.writeText(raw).then(done);else{const a=document.createElement('textarea');a.value=raw;a.style.cssText='position:fixed;opacity:0';document.body.appendChild(a);a.select();try{document.execCommand('copy');done()}catch(_){}a.remove()}};
 const root=document.documentElement,thm=document.getElementById('thm'),fsm=document.getElementById('fsm'),fsp=document.getElementById('fsp');
+function curTheme(){const t=root.getAttribute('data-theme');if(t==='dark'||t==='light')return t;return window.matchMedia&&window.matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light'}
+function syncThm(){if(thm)thm.textContent=curTheme()==='dark'?'\u2600':'\u263E'}
+syncThm();if(thm)thm.onclick=()=>{const nx=curTheme()==='dark'?'light':'dark';root.setAttribute('data-theme',nx);try{localStorage.setItem('pb_theme',nx)}catch(_){}syncThm()};
+function adjFs(d){let v=15;try{v=parseInt(localStorage.getItem('pb_fs'),10)||15}catch(_){}v=Math.min(24,Math.max(12,v+d));root.style.setProperty('--fs',v+'px');try{localStorage.setItem('pb_fs',String(v))}catch(_){}}
+if(fsm)fsm.onclick=()=>adjFs(-1);if(fsp)fsp.onclick=()=>adjFs(1);
+})();</script></body></html>)pb");
+
+    return out;
+}
+
+std::string render_help_page(std::string_view script_name) {
+    std::string esc_script = html_escape(script_name);
+    std::string perm_example = esc_script + (ends_with_sv(esc_script, "/") ? "id/42" : "?id=42");
+    std::string perm_pattern = esc_script + (ends_with_sv(esc_script, "/") ? "id/&lt;id&gt;" : "?id=&lt;id&gt;");
+    std::string help_path = esc_script + (ends_with_sv(esc_script, "/") ? "help" : "?help=1");
+
+    std::string out;
+    out.reserve(16384);
+
+    out.append(R"pb(<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Help — pb</title><script>(function(){try{var d=document.documentElement,t=localStorage.getItem('pb_theme'),f=localStorage.getItem('pb_fs');if(t==='dark'||t==='light')d.setAttribute('data-theme',t);if(f)d.style.setProperty('--fs',Math.min(24,Math.max(12,parseInt(f,10)||15))+'px')}catch(_){}})();</script><style>)pb");
+    out.append(R"pb(:root{--fs:15px;--bg:#fff;--fg:#111;--mut:#57606a;--bd:#d0d7de;--card:#f6f8fa;--acc:#0969da;--chip:#eaeef2})pb");
+    out.append(R"pb(@media(prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#0d1117;--fg:#e6edf3;--mut:#8b949e;--bd:#30363d;--card:#161b22;--acc:#58a6ff;--chip:#21262d}})pb");
+    out.append(R"pb(:root[data-theme=dark]{--bg:#0d1117;--fg:#e6edf3;--mut:#8b949e;--bd:#30363d;--card:#161b22;--acc:#58a6ff;--chip:#21262d})pb");
+    out.append(R"pb(*{box-sizing:border-box}html,body{margin:0;padding:0;background:var(--bg);color:var(--fg);font:var(--fs)/1.55 system-ui,-apple-system,sans-serif})pb");
+    out.append(R"pb(header{position:sticky;top:0;z-index:10;background:var(--bg);border-bottom:1px solid var(--bd);padding:5px 8px;display:flex;gap:6px;align-items:center;flex-wrap:wrap})pb");
+    out.append(R"pb(.title{font:700 14px ui-monospace,monospace}.acts{margin-left:auto;display:flex;gap:4px;align-items:center})pb");
+    out.append(R"pb(.btn{border:1px solid var(--bd);border-radius:4px;background:var(--chip);color:var(--fg);padding:4px 8px;font-size:12px;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center})pb");
+    out.append(R"pb(.btn:hover{border-color:var(--acc)})pb");
+    out.append(R"pb(main{max-width:920px;margin:0 auto;padding:10px 8px 28px})pb");
+    out.append(R"pb(.card{border:1px solid var(--bd);border-radius:5px;background:var(--card);padding:12px 16px;margin-bottom:10px})pb");
+    out.append(R"pb(h1{font-size:1.45em;margin:0 0 .25em;line-height:1.25}h2{font-size:1.15em;margin:0 0 .45em;padding-bottom:.2em;border-bottom:1px solid var(--bd)}h3{font-size:1em;margin:.7em 0 .25em})pb");
+    out.append(R"pb(p{margin:.35em 0}.mut{color:var(--mut);font-size:.92em}ul{margin:.3em 0;padding-left:1.4em}li{margin:.2em 0})pb");
+    out.append(R"pb(code{font:calc(var(--fs) - 1px) ui-monospace,SFMono-Regular,Menlo,monospace;background:var(--chip);padding:1px 4px;border-radius:3px})pb");
+    out.append(R"pb(pre{margin:.45em 0;padding:8px 10px;background:var(--bg);border:1px solid var(--bd);border-radius:4px;overflow:auto;font:calc(var(--fs) - 1.5px)/1.45 ui-monospace,SFMono-Regular,Menlo,monospace})pb");
+    out.append(R"pb(pre code{background:none;padding:0;font:inherit})pb");
+    out.append(R"pb(kbd{font:11.5px ui-monospace,SFMono-Regular,Menlo,monospace;background:var(--bg);border:1px solid var(--bd);border-bottom-width:2px;border-radius:3px;padding:1px 5px})pb");
+    out.append(R"pb(.tbl-wrap{overflow:auto;border:1px solid var(--bd);border-radius:4px;margin:.45em 0})pb");
+    out.append(R"pb(.tbl{border-collapse:collapse;width:100%;font:calc(var(--fs) - 1.5px)/1.4 system-ui,-apple-system,sans-serif})pb");
+    out.append(R"pb(.tbl th,.tbl td{border:1px solid var(--bd);padding:4px 8px;text-align:left;vertical-align:top}.tbl thead th{background:var(--chip);font-weight:600}.tbl tbody tr:nth-child(even){background:var(--bg)})pb");
+    out.append(R"pb(a{color:var(--acc);text-decoration:none}a:hover{text-decoration:underline})pb");
+    out.append(R"pb(@media(max-width:600px){main{padding:8px 6px 20px}.card{padding:10px 11px}})</style></head><body>)pb");
+
+    out.append("<header><a class=\"btn\" href=\"");
+    out.append(esc_script);
+    out.append("\">&larr; pb</a><span class=\"title\">Help &amp; Examples</span><span class=\"acts\">");
+    out.append("<button type=\"button\" class=\"btn\" id=\"fsm\" title=\"Smaller font\">A-</button>");
+    out.append("<button type=\"button\" class=\"btn\" id=\"fsp\" title=\"Larger font\">A+</button>");
+    out.append("<button type=\"button\" class=\"btn\" id=\"thm\" title=\"Toggle dark/light mode\">&#9680;</button>");
+    out.append("</span></header><main>");
+
+    out.append("<section class=\"card\">");
+    out.append("<h1>pincast (<code>pb</code>)</h1>");
+    out.append("<p>A fast, compact, self-hosted pastebin for sharing messages, links, code, screenshots, and files across your devices. Entries are stored in SQLite with FTS5 prefix search and kept until explicitly deleted.</p>");
+    out.append("<p class=\"mut\">This instance is served at <code>");
+    out.append(esc_script);
+    out.append("</code> (help: <code>");
+    out.append(help_path);
+    out.append("</code>).</p></section>");
+
+    out.append("<section class=\"card\"><h2>Web UI</h2><ul>");
+    out.append("<li><strong>Post text or links:</strong> Type into the compose box at the top and click <strong>Post</strong> (or press <kbd>Ctrl</kbd>/<kbd>Cmd</kbd>+<kbd>Enter</kbd>). A bare <code>http://</code> or <code>https://</code> URL is automatically classified as a link.</li>");
+    out.append("<li><strong>Files &amp; screenshots:</strong> Use the file picker, drag and drop files onto the compose box, or paste a screenshot from the clipboard (<kbd>Ctrl</kbd>/<kbd>Cmd</kbd>+<kbd>V</kbd>). Multiple files can be attached to a single post.</li>");
+    out.append("<li><strong>Search &amp; filter:</strong> Use the sticky search bar for SQLite FTS5 prefix matching across entry text, filenames, and host labels, or search an exact entry with <code>#42</code>. Filter chips narrow by <strong>All</strong>, <strong>Text</strong>, <strong>Links</strong>, <strong>Files</strong>, or <strong>&#9733;</strong>.</li>");
+    out.append("<li><strong>Previews:</strong> Markdown posts and <code>.md</code> files render with an <strong>MD</strong>/<strong>Src</strong> toggle. <code>.csv</code>/<code>.tsv</code> render as scrollable tables, <code>.json</code> is pretty-printed, and source/config/diff files get syntax highlighting. Images, audio, video, and PDFs preview inline.</li>");
+    out.append("<li><strong>Actions:</strong> Every entry supports <strong>&#9734;/&#9733;</strong> bookmarking, <strong>QR</strong> (offline SVG QR code for the permalink, or target URL for links), <strong>Copy</strong>, <strong>Raw</strong>, and <strong>Del</strong>.</li>");
+    out.append("</ul></section>");
+
+    out.append("<section class=\"card\"><h2>Keyboard Shortcuts</h2>");
+    out.append("<div class=\"tbl-wrap\"><table class=\"tbl\"><thead><tr><th>Key</th><th>Action</th></tr></thead><tbody>");
+    out.append("<tr><td><kbd>/</kbd></td><td>Focus the search box</td></tr>");
+    out.append("<tr><td><kbd>n</kbd></td><td>Focus the compose textarea</td></tr>");
+    out.append("<tr><td><kbd>Ctrl</kbd> / <kbd>Cmd</kbd> + <kbd>Enter</kbd></td><td>Submit the current post</td></tr>");
+    out.append("<tr><td><kbd>Esc</kbd></td><td>Close the QR modal or blur the active input</td></tr>");
+    out.append("</tbody></table></div></section>");
+
+    out.append("<section class=\"card\"><h2>CLI Helper (<code>bloop</code>)</h2>");
+    out.append("<p>Configure your instance URL once:</p>");
+    out.append("<pre><code>mkdir -p ~/.config/bloop\n");
+    out.append("echo \"https://&lt;your-host&gt;");
+    out.append(esc_script);
+    out.append("\" &gt; ~/.config/bloop/url</code></pre>");
+    out.append("<p>Common commands:</p>");
+    out.append("<pre><code>cmd | bloop                     # post stdin\n");
+    out.append("bloop \"quick message\"           # post text\n");
+    out.append("bloop https://example.com       # post a link\n");
+    out.append("bloop shot.png spec.md          # upload multiple files\n");
+    out.append("bloop -m \"logs\" a.log b.log     # upload files with a note\n");
+    out.append("bloop -l 10                     # list latest 10 entries\n");
+    out.append("bloop -s \"caddy deploy\"         # FTS5 prefix search\n");
+    out.append("bloop -g 42                     # fetch raw entry / first file\n");
+    out.append("bloop -S 42                     # toggle star on entry #42\n");
+    out.append("bloop -d 42                     # delete entry #42</code></pre></section>");
+
+    out.append("<section class=\"card\"><h2>HTTP / CGI API</h2>");
+    out.append("<div class=\"tbl-wrap\"><table class=\"tbl\"><thead><tr><th>Request</th><th>Description</th></tr></thead><tbody>");
+    out.append("<tr><td><code>GET ");
+    out.append(esc_script);
+    out.append("</code></td><td>Front page (<code>?q=</code> search, <code>?f=all|text|link|file|starred</code>, <code>?limit=N</code>)</td></tr>");
+    out.append("<tr><td><code>GET ");
+    out.append(perm_pattern);
+    out.append("</code></td><td>Permalink view for a single entry</td></tr>");
+    out.append("<tr><td><code>GET ");
+    out.append(esc_script);
+    out.append("?raw=&lt;id&gt;</code></td><td>Raw entry text or first uploaded file (download)</td></tr>");
+    out.append("<tr><td><code>GET ");
+    out.append(esc_script);
+    out.append("?view=&lt;id&gt;</code></td><td>Raw entry text or first file inline (safe MIME allowlist)</td></tr>");
+    out.append("<tr><td><code>GET ");
+    out.append(esc_script);
+    out.append("?file=&lt;fid&gt;</code></td><td>Download file (<code>&amp;inline=1</code> for media/PDF, <code>&amp;preview=1</code> for MD/CSV/JSON/code)</td></tr>");
+    out.append("<tr><td><code>GET ");
+    out.append(esc_script);
+    out.append("?format=json</code></td><td>JSON listing for scripting</td></tr>");
+    out.append("<tr><td><code>GET ");
+    out.append(help_path);
+    out.append("</code></td><td>This help page</td></tr>");
+    out.append("<tr><td><code>POST ");
+    out.append(esc_script);
+    out.append("</code></td><td>Create entry (urlencoded or multipart; add <code>?format=text</code> or <code>?format=json</code>)</td></tr>");
+    out.append("<tr><td><code>POST ");
+    out.append(esc_script);
+    out.append("?action=star</code></td><td>Toggle star (<code>id=&lt;id&gt;</code>)</td></tr>");
+    out.append("<tr><td><code>POST ");
+    out.append(esc_script);
+    out.append("?action=delete</code></td><td>Delete entry and its stored files (<code>id=&lt;id&gt;</code>)</td></tr>");
+    out.append("</tbody></table></div>");
+    out.append("<h3><code>curl</code> examples</h3>");
+    out.append("<pre><code># Post text and print the new entry ID\n");
+    out.append("curl -fsS -X POST -d \"text=hello+world&amp;host=devbox\" \\\n");
+    out.append("  \"https://&lt;your-host&gt;");
+    out.append(esc_script);
+    out.append("?format=text\"\n\n");
+    out.append("# Upload a file with an optional note\n");
+    out.append("curl -fsS -X POST -F \"host=devbox\" -F \"text=build log\" \\\n");
+    out.append("  -F \"file=@build.log\" \"https://&lt;your-host&gt;");
+    out.append(esc_script);
+    out.append("?format=json\"\n\n");
+    out.append("# Search and list as JSON\n");
+    out.append("curl -fsS \"https://&lt;your-host&gt;");
+    out.append(esc_script);
+    out.append("?format=json&amp;q=deploy&amp;limit=10\"\n\n");
+    out.append("# Fetch raw entry, star, or delete\n");
+    out.append("curl -fsS \"https://&lt;your-host&gt;");
+    out.append(esc_script);
+    out.append("?raw=42\"\n");
+    out.append("curl -fsS -X POST -d \"id=42\" \"https://&lt;your-host&gt;");
+    out.append(esc_script);
+    out.append("?action=star&amp;format=json\"\n");
+    out.append("curl -fsS -X POST -d \"id=42\" \"https://&lt;your-host&gt;");
+    out.append(esc_script);
+    out.append("?action=delete&amp;format=json\"\n\n");
+    out.append("# Permalink\n");
+    out.append("https://&lt;your-host&gt;");
+    out.append(perm_example);
+    out.append("</code></pre></section>");
+
+    out.append("<section class=\"card\"><h2>Host Labels &amp; Config</h2><ul>");
+    out.append("<li><code>PASTEBIN_DATA_DIR</code> — directory for <code>pastebin.db</code>, <code>files/</code>, and optional <code>hosts.txt</code> (default: <code>$HOME/appdata/pastebin</code>).</li>");
+    out.append("<li><code>PASTEBIN_MAX_BYTES</code> — maximum POST body size in bytes (default: <code>52428800</code> / 50 MiB).</li>");
+    out.append("<li><code>hosts.txt</code> — optional IP-to-label map (<code>&lt;ip&gt; &lt;label&gt;</code> per line) used when no explicit host label or Tailscale header is present.</li>");
+    out.append("</ul></section>");
+
+    out.append("</main><script>(function(){");
+    out.append(R"pb(const root=document.documentElement,thm=document.getElementById('thm'),fsm=document.getElementById('fsm'),fsp=document.getElementById('fsp');
 function curTheme(){const t=root.getAttribute('data-theme');if(t==='dark'||t==='light')return t;return window.matchMedia&&window.matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light'}
 function syncThm(){if(thm)thm.textContent=curTheme()==='dark'?'\u2600':'\u263E'}
 syncThm();if(thm)thm.onclick=()=>{const nx=curTheme()==='dark'?'light':'dark';root.setAttribute('data-theme',nx);try{localStorage.setItem('pb_theme',nx)}catch(_){}syncThm()};

@@ -196,6 +196,19 @@ static void test_hosts_file_lookup() {
     std::filesystem::remove_all(td);
 }
 
+static void test_help_page() {
+    std::string html = render_help_page("/pastebin/");
+    assert(html.find("<!DOCTYPE html>") == 0);
+    assert(html.contains("pincast"));
+    assert(html.contains("bloop"));
+    assert(html.contains("/pastebin/id/"));
+    assert(html.contains("?format=json"));
+    assert(html.contains("href=\"/pastebin/\""));
+
+    std::string html_cgi = render_help_page("/cgi-bin/pastebin.cgi");
+    assert(html_cgi.contains("/cgi-bin/pastebin.cgi?id="));
+}
+
 int main() {
     test_percent_decode_and_urlencoded();
     test_multipart_multiple_files_and_text();
@@ -204,6 +217,7 @@ int main() {
     test_format_bytes();
     test_sqlite_fts5_crud_star_multifile();
     test_hosts_file_lookup();
-    std::cout << "All 7 pastebin tests passed!\n";
+    test_help_page();
+    std::cout << "All 8 pastebin tests passed!\n";
     return 0;
 }

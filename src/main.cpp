@@ -396,6 +396,12 @@ bool handle_post(
     return true;
 }
 
+bool is_help_path(std::string_view path_info) {
+    while (!path_info.empty() && path_info.front() == '/') path_info.remove_prefix(1);
+    while (!path_info.empty() && path_info.back() == '/') path_info.remove_suffix(1);
+    return path_info == "help";
+}
+
 bool handle_cgi(std::string* err) {
     StoreConfig cfg{resolve_data_dir()};
     std::string script_name = resolve_script_name();
@@ -405,6 +411,12 @@ bool handle_cgi(std::string* err) {
 
     if (method == "post") {
         return handle_post(cfg, script_name, qfields, resolve_max_bytes(), err);
+    }
+
+    if (field_get(qfields, "help").has_value() ||
+        is_help_path(env_non_empty("PATH_INFO").value_or(""))) {
+        send_html("200 OK", render_help_page(script_name));
+        return true;
     }
 
     if (auto fid_raw = field_get(qfields, "file")) {

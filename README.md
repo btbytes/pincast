@@ -149,6 +149,19 @@ This builds the static `build/pastebin.cgi`, copies it to `~/public_html/cgi-bin
 		redir * /pastebin/ 308
 	}
 
+	# Help page rewrite: /pastebin/help -> /pastebin/?help=1
+	@pastebin_help path_regexp pb_help ^/pastebin/help/?$
+	handle @pastebin_help {
+		rewrite * /pastebin/?help=1
+		cgi * /home/pradeep/public_html/cgi-bin/pastebin.cgi {
+			script_name /pastebin/
+			dir /home/pradeep/public_html/cgi-bin
+			env PASTEBIN_DATA_DIR=/home/pradeep/appdata/pastebin
+			env PASTEBIN_MAX_BYTES=52428800
+			pass_env HOME PATH LANG
+		}
+	}
+
 	# Short permalink rewrite: /pastebin/id/1 -> /pastebin/?id=1
 	@pastebin_id path_regexp pb_id ^/pastebin/id/([0-9]+)/?$
 	handle @pastebin_id {
@@ -245,6 +258,7 @@ bloop -d 42                     # delete entry #42
 | Request | Description |
 |---|---|
 | `GET /pastebin/` | Front page (`?q=` search, `?f=all\|text\|link\|file\|starred`, `?limit=`) |
+| `GET /pastebin/help` | Built-in usage & examples page (also `?help=1` or `PATH_INFO=/help`) |
 | `GET /pastebin/id/<id>` | Permalink view (also `?id=<id>`) |
 | `GET /pastebin/?raw=<id>` | Raw text or first uploaded file |
 | `GET /pastebin/?view=<id>` | Raw text or first uploaded file inline (if MIME allowlisted) |
