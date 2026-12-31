@@ -10,7 +10,7 @@ It is an exact C++ port of `../pastebin`, designed for sharing quick messages, l
 
 ## Features
 
-- **Ultra-compact, mobile-first UI** with manual dark/light mode toggle (`prefers-color-scheme` default), adjustable font size (`A-`/`A+`, `12px–24px`, persisted in `localStorage`), and zero external CDN/font dependencies.
+- **Ultra-compact, mobile-first UI** with manual dark/light mode toggle (`prefers-color-scheme` default), adjustable font size (`A-`/`A+`, `16pt–28pt`, persisted in `localStorage`), and zero external CDN/font dependencies.
 - **Keyboard shortcuts:** `/` focuses search, `n` focuses the compose textarea, `Ctrl/Cmd+Enter` posts, `Esc` blurs inputs or closes the QR modal.
 - **Sticky search & filter chips** (`All`, `Text`, `Links`, `Files`, `★`) with live counts, backed by SQLite FTS5 prefix search + instant client-side filtering.
 - **Quick compose at the top** with entries listed strictly in **descending order** (newest first).

@@ -2,6 +2,11 @@
 
 All notable changes to this project will be documented in this file.
 
+## [0.1.1] - 2026-12-30
+
+### Changed
+- Increased base font size across the main, file preview, and `/help` pages from `15px` (`12px–24px`) to `16pt` minimum (`16pt–28pt`), scaling secondary UI elements in `pt` and updating mobile input font sizes to `16pt`.
+
 ## [0.1.0] - 2026-12-30
 
 ### Added
