@@ -188,6 +188,7 @@ void push_entry_html(
             out.append(esc_script);
             out.append("?file=");
             out.append(std::to_string(f.id));
+            if (!pk.empty()) out.append("&amp;preview=1");
             out.append("\">");
             html_escape_into(out, f.filename);
             out.append("</a> <span class=\"sz\">(");
@@ -198,12 +199,7 @@ void push_entry_html(
                 out.append(esc_script);
                 out.append("?file=");
                 out.append(std::to_string(f.id));
-                out.append("&amp;preview=1\">");
-                if (pk == "md") out.append("MD");
-                else if (pk == "csv" || pk == "tsv") out.append("Table");
-                else if (pk == "json") out.append("JSON");
-                else out.append("View");
-                out.append("</a>");
+                out.append("\">Download</a>");
             } else if (is_pdf_file(f.content_type, f.filename)) {
                 out.append(" <a class=\"fv\" href=\"");
                 out.append(esc_script);

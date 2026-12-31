@@ -43,7 +43,7 @@
 
       bloop = pkgs.stdenvNoCC.mkDerivation {
         pname = "bloop";
-        version = "0.1.1";
+        version = "0.1.2";
 
         src = ./bloop;
         dontUnpack = true;
@@ -72,7 +72,7 @@
 
       pincast = pkgs.stdenv.mkDerivation {
         pname = "pincast";
-        version = "0.1.1";
+        version = "0.1.2";
 
         src = pkgs.lib.cleanSourceWith {
           src = ./.;

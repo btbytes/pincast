@@ -2,6 +2,11 @@
 
 All notable changes to this project will be documented in this file.
 
+## [0.1.2] - 2026-12-31
+
+### Changed
+- Previewable file entries (Markdown, CSV/TSV, JSON, and code/text) now link the filename to the preview page (`?file=<fid>&preview=1`) and change the secondary link (`MD`/`Table`/`JSON`/`View`) to a `Download` link (`?file=<fid>`).
+
 ## [0.1.1] - 2026-12-30
 
 ### Changed
